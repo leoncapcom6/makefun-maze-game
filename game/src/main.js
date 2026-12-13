@@ -51,14 +51,26 @@ function placeWardensAhead() {
 
 function stage(shot) {
   if (shot === 'cover') {
-    walkRoute(0.68, 408);
-    state.time = 277.2;
-    state.score = 128450;
+    walkRoute(0.73, 408);
+    state.time = 289.4;
+    state.score = 141260;
     state.tools = [2, 4, 2, 2, 1, 2, 1, 2, 1];
     state.chalk.add(state.maze.route[Math.floor(state.maze.route.length * 0.3)]);
     state.compassCells = new Set(
-      state.maze.route.slice(state.steps + 1, state.steps + 9));
+      state.maze.route.slice(state.steps + 1, state.steps + 11));
     state.compassCells.forEach((c) => state.seen.add(c));
+    // A lantern sweep charts the halls around the exit approach too, so the
+    // last stretch reads as explored ground, not a lone lit cell in fog.
+    const exitCell = state.maze.route[state.maze.route.length - 1];
+    const ex = exitCell % state.maze.w;
+    const ey = Math.floor(exitCell / state.maze.w);
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const nx = ex + dx; const ny = ey + dy;
+        if (nx < 0 || ny < 0 || nx >= state.maze.w || ny >= state.maze.h) continue;
+        if (dx * dx + dy * dy <= 10) state.seen.add(ny * state.maze.w + nx);
+      }
+    }
     placeWardensAhead();
     state.message = 'Checkpoint 3/4 banked. The exit burns green ahead — wardens patrol the last halls.';
   } else if (shot === 'draft') {
@@ -161,7 +173,9 @@ function frame(now) {
     }
     tickWardens(state, dt);
   }
-  draw(ctx, state, now);
+  // Staged screenshots render at a fixed instant so captures are identical
+  // on every run; live play animates with the real clock.
+  draw(ctx, state, shot ? 1200 : now);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
